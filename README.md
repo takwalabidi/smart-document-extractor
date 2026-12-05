@@ -90,7 +90,7 @@ smart-document-extractor/
 ### 1️⃣ Cloner le dépôt et créer l'environnement virtuel
 
 ```bash
-git clone https://github.com/<votre-utilisateur>/smart-document-extractor.git
+git clone https://github.com/takwalabidi/smart-document-extractor.git
 cd smart-document-extractor
 
 python -m venv .venv
@@ -248,7 +248,23 @@ Fait avec ❤️ en Python · 🟦 OpenCV · 🟩 EasyOCR · 🟧 Ollama · 🟥
 </div>
 ---
 
-## 👩‍💻 À propos de l'auteure
+## 👥 Répartition du travail & méthodologie de groupe
+
+Le projet a été structuré selon une approche **itérative et modulaire** : nous avançons vers l'étape suivante uniquement après avoir testé et validé le bon fonctionnement de l'étape en cours.
+
+
+
+* **Takwa Labidi** : préparation des données Kaggle, prétraitement des images, développement/visualisation OCR, interface Streamlit et gestion du dépôt Git.
+
+* **Hamza Mokrani** : étude et compréhension du prétraitement des images et collaboration sur la validation des résultats OCR.
+
+* **Yassine zouaoui** : étude et choix d'Ollama, et développement de l'extraction structurée avec Ollama et Pydantic.
+
+---
+
+## 👩‍💻 Mainteneuse du dépôt
+
+
 
 **Takwa Labidi  étudiante en troisième année  Licence en Mathématiques et Informatique (L3) à la Faculté des Sciences de Tunis (FST), Université de Tunis El Manar.**
 
