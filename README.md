@@ -39,7 +39,9 @@
 - [Limites du système](#-limites-du-système)
 - [Confidentialité et sécurité](#-confidentialité-et-sécurité)
 - [Perspectives d'amélioration](#-perspectives-damélioration)
-- [Auteur](#-auteur)
+
+- [Répartition du travail & méthodologie de groupe](#-répartition-du-travail--méthodologie-de-groupe)
+- [Mainteneuse du dépôt](#-mainteneuse-du-dépôt)
 
 ---
 
@@ -101,11 +103,13 @@ Ces images sont utilisées pour tester les différentes étapes du pipeline, dep
 
 ### Répartition des données
 
-| Catégorie | Nombre d'images |
-|:---|---:|
-| Cartes nationales d'identité (CIN) | [5] |
-| Badges | [5] |
 
+
+| Catégorie | Nombre d'images | Part du jeu de test |
+|:---|---:|---:|
+| Cartes nationales d'identité (CIN) | 5 | 50 % |
+| Badges | 5 | 50 % |
+| **Total** | **10** | **100 %** |
 
 ---
 
@@ -246,13 +250,15 @@ Cette étape permet de limiter les erreurs de format et de garantir une sortie c
 
 ---
 
+
 ## 🗂️ Architecture du projet
 
 ```text
 smart-document-extractor/
 │
 ├── data/
-│   └── Documents sources (ignorés par Git)
+│   ├── ground_truth.json     # Vérité terrain créée manuellement (ignoré par Git)
+│   └── Documents sources     # Ignorés par Git
 │
 ├── outputs/
 │   ├── cleaned_images/
@@ -276,10 +282,13 @@ smart-document-extractor/
 │   ├── ocr_engine.py
 │   └── llm_extractor.py
 │
+├── test.py
 ├── app.py
 ├── requirements.txt
 ├── .gitignore
 └── README.md
+
+
 ```
 
 ### Description des modules
@@ -290,6 +299,7 @@ smart-document-extractor/
 | `ocr_engine.py` | Extraction du texte avec EasyOCR |
 | `llm_extractor.py` | Extraction structurée avec Ollama et validation Pydantic |
 | `app.py` | Interface utilisateur Streamlit |
+| `test.py` | Évaluation automatique des extractions par rapport à la vérité terrain |
 | `requirements.txt` | Liste des dépendances Python |
 
 ---
@@ -426,7 +436,7 @@ Exemple d'un document utilisé comme entrée du système.
 
 <div align="center">
 
-<img src="docs/images/document_original.png" width="550" alt="Document original">
+<img src="docs/images/document_original1.jpg" width="550" alt="Document original">
 
 **Figure 1 — Document original avant traitement**
 
@@ -438,7 +448,7 @@ L'image est convertie en niveaux de gris et son contraste est amélioré à l'ai
 
 <div align="center">
 
-<img src="docs/images/preprocessing.png" width="650" alt="Image prétraitée">
+<img src="docs/images/preprocessing.jpg" width="650" alt="Image prétraitée">
 
 **Figure 2 — Résultat du prétraitement avec OpenCV**
 
@@ -450,7 +460,7 @@ EasyOCR détecte les zones textuelles et extrait le contenu présent dans le doc
 
 <div align="center">
 
-<img src="docs/images/ocr_result.png" width="750" alt="Résultat OCR">
+<img src="docs/images/ocr_result.jpg" width="750" alt="Résultat OCR">
 
 **Figure 3 — Texte reconnu par EasyOCR**
 
@@ -482,42 +492,42 @@ Les informations extraites et validées sont présentées dans l'interface utili
 
 ### 6. Évaluation expérimentale — Comparaison des résultats
 
-Afin d'évaluer le fonctionnement du système, une comparaison est réalisée entre les valeurs de référence associées au document et les informations extraites automatiquement par le modèle Llama 3.2.
+Afin d'évaluer le fonctionnement du système, une comparaison est réalisée entre les valeurs de référence (`ground_truth.json`) associées aux documents et les informations extraites automatiquement par le modèle **Llama 3.2** via **Ollama**.
 
 Cette évaluation porte sur les cinq champs suivants :
 
-- Nom
-- Prénom
-- Date
-- Numéro du document
-- Organisme émetteur
+- `nom`
+- `prenom`
+- `date`
+- `numero_document`
+- `organisme_emetteur`
 
-Pour chaque champ, la valeur attendue est comparée à la valeur prédite par le modèle.
+Pour chaque champ, la valeur attendue est comparée à la valeur prédite par le modèle après normalisation (casse, accents et espaces). Le script attribue un statut à chaque comparaison :
+- **✅ OK :** la valeur extraite correspond à la valeur attendue.
+- **❌ FAUX :** une différence est détectée entre les deux valeurs.
 
-Le système attribue un statut à chaque comparaison :
-- **OK :** la valeur extraite correspond à la valeur attendue.
-- **FAUX :** une différence est détectée entre les deux valeurs.
-
-Le programme calcule ensuite le nombre de champs correctement extraits ainsi que le taux de correspondance pour le document testé.
+Le programme calcule ensuite le nombre de champs correctement extraits par document ainsi que le taux global de correspondance sur l'ensemble des champs évalués.
 
 <div align="center">
 
 <img src="docs/images/testresult.png" width="900" alt="Comparaison des valeurs attendues et des prédictions de l'IA">
 
-**Figure 6 — Évaluation de l'extraction par comparaison entre les valeurs de référence et les prédictions de Llama 3.2 via Ollama.**
+**Figure 6 — Résultats d'évaluation de l'extraction (12 / 25 champs corrects, soit 48.00 %) par comparaison entre les valeurs de référence et les prédictions de Llama 3.2 via Ollama.**
 
 </div>
 
-#### Analyse du résultat obtenu
+#### Analyse des résultats obtenus
 
-Dans l'exemple présenté, quatre champs sur cinq ont été correctement extraits. Une différence est constatée au niveau du champ `organisme_emetteur`.
+Sur l'extrait évalué dans cette exécution (**25 champs** répartis sur les documents testés), le système obtient un score global de **12 / 25 champs corrects (48.00 %)** :
 
+- **`clean_IDENTITY CARDS_FRENCH_IDCARD_ZJ_2025040700016.jpg`** : **2 / 5 (40.0 %)** — `nom` et `numero_document` sont exacts ; `prenom` manque les virgules, `date` utilise un tiret (`01.09-1972`) au lieu d'un point, et `organisme_emetteur` extrait l'autorité de délivrance avec une faute OCR (`PRÉFECIURE DE LA NIÈVRE ( 58 )`).
+- **`clean_IDENTITY CARDS_FRENCH_IDCARD_ZJ_2025040700026.jpg`** : **2 / 5 (40.0 %)** — `nom` et `date` sont exacts ; `prenom` ne garde qu'un prénom (`SMAHANNE`), `numero_document` extrait la fin de la zone MRZ (`595232`), et `organisme_emetteur` subit une fragmentation OCR (`RÉ P U B L l Q U E FR A N Ç A`).
+- **`clean_IDENTITY CARDS_FRENCH_IDCARD_ZJ_2025040700044.jpg`** : **3 / 5 (60.0 %)** — `nom`, `prenom` et `date` sont exacts ; `numero_document` ajoute un chiffre surnuméraire (`1106715005222`) et `organisme_emetteur` est déformé par l'OCR (`CARIE NATIONALE DIDENTIIEN`).
+- **`clean_IDENTITY CARDS_FRENCH_IDCARD_ZJ_2025040700047.jpg`** : **4 / 5 (80.0 %)** — `nom`, `prenom`, `date` et `numero_document` sont exacts ; seul `organisme_emetteur` est prédit comme `Sécurité Sociale`.
 
-Ce résultat permet de vérifier le fonctionnement de l'extraction intelligente, d'identifier les informations correctement reconnues et de mettre en évidence les erreurs éventuelles du modèle.
-
-**Remarque :** ce taux correspond uniquement au document présenté en exemple. Une évaluation globale nécessite de répéter ce test sur plusieurs documents.
-
----
+**Observations clés :**
+- Les champs d'identité directe (`nom`, `prenom`, `date`, `numero_document`) sont globalement bien reconnus, mais sensibles aux variations de formatage (séparateurs de date ou virgules) et aux confusions avec la bande MRZ.
+- Le champ `organisme_emetteur` est le plus sensible aux erreurs OCR et aux ambiguïtés sémantiques entre l'en-tête du document et l'organisme de délivrance.
 
 ## 🧪 Protocole expérimental et évaluation
 
@@ -634,14 +644,26 @@ Vérifier les langues configurées dans EasyOCR et adapter le traitement aux doc
 
 ---
 
-## 👩‍💻 Auteur
 
-**Takwa Labidi**
+## 👥 Répartition du travail & méthodologie de groupe
 
-Étudiante en troisième année de Licence en Mathématiques et Informatique (L3) à la Faculté des Sciences de Tunis (FST), Université de Tunis El Manar.
+Le projet a été structuré selon une approche **itérative et modulaire** : nous avançons vers l'étape suivante uniquement après avoir testé et validé le bon fonctionnement de l'étape en cours.
 
-- GitHub : [@takwalabidi](https://github.com/takwalabidi)
-- Projet : [Smart Document Extractor](https://github.com/takwalabidi/smart-document-extractor)
+- **Takwa Labidi** : rédaction du `README.md`, prétraitement des images (OpenCV / CLAHE), développement et visualisation du moteur OCR (EasyOCR), réalisation de l'interface `Streamlit`, préparation des données depuis `Kaggle` , tests et gestion du dépôt `GitHub`.
+
+- **Hamza Mokrani** : compréhension et suivi du prétraitement des images et collaboration sur la validation des résultats OCR .
+
+- **Yassine Zouaoui** : étude, compréhension, choix du modèle et suivi de l'extraction LLM `Ollama / Pydantic`.
+
+---
+
+## 👩‍💻 Mainteneuse du dépôt
+
+**Takwa Labidi**, étudiante en troisième année de **Licence en Mathématiques et Informatique (L3)** à la **Faculté des Sciences de Tunis (FST)**, Université de Tunis El Manar.
+
+🔗 **GitHub :** [@takwalabidi](https://github.com/takwalabidi)
+
+🔗 **Projet :** [Smart Document Extractor](https://github.com/takwalabidi/smart-document-extractor)
 
 ---
 
